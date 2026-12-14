@@ -4,7 +4,6 @@ const { adminAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Stats
 router.get('/stats', adminAuth, (req, res) => {
   const users = db.prepare('SELECT COUNT(*) as c FROM users').get().c;
   const vendors = db.prepare('SELECT COUNT(*) as c FROM vendors').get().c;
@@ -13,7 +12,6 @@ router.get('/stats', adminAuth, (req, res) => {
   res.json({ users, vendors, products, pending });
 });
 
-// Liste abonnements en attente
 router.get('/subscriptions/pending', adminAuth, (req, res) => {
   const subs = db.prepare(`
     SELECT s.*, v.shop_name, u.name as seller_name, u.email as seller_email, u.phone as seller_phone
@@ -26,7 +24,6 @@ router.get('/subscriptions/pending', adminAuth, (req, res) => {
   res.json(subs);
 });
 
-// Valider un abonnement
 router.post('/subscriptions/:id/validate', adminAuth, (req, res) => {
   const sub = db.prepare('SELECT * FROM subscriptions WHERE id = ?').get(req.params.id);
   if (!sub) return res.status(404).json({ error: 'Introuvable' });
@@ -41,13 +38,11 @@ router.post('/subscriptions/:id/validate', adminAuth, (req, res) => {
   res.json({ message: 'Abonnement validé' });
 });
 
-// Refuser
 router.post('/subscriptions/:id/reject', adminAuth, (req, res) => {
   db.prepare("UPDATE subscriptions SET status = 'rejected' WHERE id = ?").run(req.params.id);
   res.json({ message: 'Refusé' });
 });
 
-// Liste vendeurs
 router.get('/vendors', adminAuth, (req, res) => {
   const vendors = db.prepare(`
     SELECT v.*, u.name, u.email, u.phone
@@ -57,7 +52,6 @@ router.get('/vendors', adminAuth, (req, res) => {
   res.json(vendors);
 });
 
-// Toggle vendeur actif/inactif
 router.post('/vendors/:id/toggle', adminAuth, (req, res) => {
   const v = db.prepare('SELECT * FROM vendors WHERE id = ?').get(req.params.id);
   if (!v) return res.status(404).json({ error: 'Introuvable' });
@@ -66,7 +60,6 @@ router.post('/vendors/:id/toggle', adminAuth, (req, res) => {
   res.json({ status: newStatus });
 });
 
-// Liste produits (pour modération)
 router.get('/products', adminAuth, (req, res) => {
   const products = db.prepare(`
     SELECT p.*, v.shop_name FROM products p JOIN vendors v ON p.vendor_id = v.id
@@ -75,7 +68,6 @@ router.get('/products', adminAuth, (req, res) => {
   res.json(products);
 });
 
-// Masquer/supprimer un produit
 router.post('/products/:id/hide', adminAuth, (req, res) => {
   db.prepare("UPDATE products SET status = 'hidden' WHERE id = ?").run(req.params.id);
   res.json({ message: 'Masqué' });
