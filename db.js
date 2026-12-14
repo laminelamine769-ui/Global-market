@@ -69,7 +69,6 @@ function initDb() {
     );
   `);
 
-  // Créer admin par défaut
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@globalmarket.ne';
   const adminPass = process.env.ADMIN_PASSWORD || 'admin123';
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail);
