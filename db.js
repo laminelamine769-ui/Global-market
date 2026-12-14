@@ -1,9 +1,12 @@
 const Database = require('better-sqlite3');
 const path = require('path');
 const fs = require('fs');
+const bcrypt = require('bcryptjs');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o755 });
+}
 
 const db = new Database(path.join(DATA_DIR, 'globalmarket.db'));
 db.pragma('journal_mode = WAL');
@@ -67,7 +70,6 @@ function initDb() {
   `);
 
   // Créer admin par défaut
-  const bcrypt = require('bcryptjs');
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@globalmarket.ne';
   const adminPass = process.env.ADMIN_PASSWORD || 'admin123';
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail);
