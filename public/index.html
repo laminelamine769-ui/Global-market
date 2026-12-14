@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Global Market — Marketplace du Niger</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f1f5f9; }
+    header { background: #1e293b; padding: 16px; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #334155; }
+    .logo { font-size: 22px; font-weight: 800; color: #22c55e; }
+    .logo span { color: #f1f5f9; }
+    nav { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+    nav a { color: #94a3b8; text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 6px; }
+    nav a:hover { background: #334155; color: #f1f5f9; }
+    .hero { padding: 32px 16px; text-align: center; background: linear-gradient(135deg, #1e293b, #0f172a); }
+    .hero h1 { font-size: 28px; margin-bottom: 8px; }
+    .hero p { color: #94a3b8; }
+    .search { padding: 16px; }
+    .search input { width: 100%; padding: 12px 16px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f1f5f9; font-size: 15px; }
+    .categories { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 16px; }
+    .cat { padding: 8px 14px; background: #1e293b; border-radius: 20px; white-space: nowrap; font-size: 13px; cursor: pointer; border: 1px solid #334155; }
+    .cat.active { background: #22c55e; color: #0f172a; border-color: #22c55e; font-weight: 600; }
+    .products { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 16px; }
+    .product { background: #1e293b; border-radius: 12px; overflow: hidden; border: 1px solid #334155; cursor: pointer; }
+    .product img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #334155; }
+    .product .info { padding: 10px; }
+    .product h3 { font-size: 14px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .product .price { color: #22c55e; font-weight: 700; font-size: 15px; }
+    .product .shop { color: #94a3b8; font-size: 11px; margin-top: 2px; }
+    .empty { text-align: center; padding: 40px 16px; color: #94a3b8; grid-column: 1 / -1; }
+    footer { text-align: center; padding: 24px; color: #64748b; font-size: 12px; border-top: 1px solid #334155; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">Global<span>Market</span></div>
+    <nav>
+      <a href="/">Accueil</a>
+      <a href="/login.html">Connexion</a>
+      <a href="/register.html">Devenir vendeur</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h1>Achetez au Niger 🇳🇪</h1>
+    <p>Des milliers de produits près de chez vous</p>
+  </section>
+
+  <div class="search">
+    <input type="text" id="searchInput" placeholder="Rechercher un produit...">
+  </div>
+
+  <div class="categories" id="categories">
+    <div class="cat active" data-cat="">Tous</div>
+    <div class="cat" data-cat="Mode">Mode</div>
+    <div class="cat" data-cat="Électronique">Électronique</div>
+    <div class="cat" data-cat="Maison">Maison</div>
+    <div class="cat" data-cat="Beauté">Beauté</div>
+    <div class="cat" data-cat="Alimentation">Alimentation</div>
+    <div class="cat" data-cat="Services">Services</div>
+    <div class="cat" data-cat="Véhicules">Véhicules</div>
+    <div class="cat" data-cat="Autres">Autres</div>
+  </div>
+
+  <div class="products" id="products">
+    <div class="empty">Chargement...</div>
+  </div>
+
+  <footer>© 2025 Global Market — Niger 🇳🇪</footer>
+
+  <script>
+    let currentCategory = '';
+    async function loadProducts() {
+      const q = document.getElementById('searchInput').value.trim();
+      const params = new URLSearchParams();
+      if (currentCategory) params.set('category', currentCategory);
+      if (q) params.set('q', q);
+      const res = await fetch('/api/products?' + params);
+      const products = await res.json();
+      const container = document.getElementById('products');
+      if (!products.length) {
+        container.innerHTML = '<div class="empty">Aucun produit pour le moment</div>';
+        return;
+      }
+      container.innerHTML = products.map(p => `
+        <div class="product" onclick="location.href='/product.html?id=${p.id}'">
+          <img src="${p.image || 'https://via.placeholder.com/300?text=GlobalMarket'}" alt="${p.title}">
+          <div class="info">
+            <h3>${p.title}</h3>
+            <div class="price">${Number(p.price).toLocaleString('fr-FR')} FCFA</div>
+            <div class="shop">${p.shop_name || ''}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+    document.querySelectorAll('.cat').forEach(el => {
+      el.onclick = () => {
+        document.querySelectorAll('.cat').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        currentCategory = el.dataset.cat;
+        loadProducts();
+      };
+    });
+    let timer;
+    document.getElementById('searchInput').oninput = () => {
+      clearTimeout(timer);
+      timer = setTimeout(loadProducts, 400);
+    };
+    loadProducts();
+  </script>
+</body>
+</html>
