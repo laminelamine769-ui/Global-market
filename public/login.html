@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion — Global Market</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f1f5f9; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+    .box { background: #1e293b; padding: 28px; border-radius: 16px; width: 100%; max-width: 400px; border: 1px solid #334155; }
+    h1 { color: #22c55e; font-size: 22px; margin-bottom: 20px; text-align: center; }
+    input { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 15px; }
+    button { width: 100%; padding: 12px; background: #22c55e; color: #0f172a; border: none; border-radius: 8px; font-weight: 700; font-size: 15px; cursor: pointer; }
+    .link { text-align: center; margin-top: 16px; font-size: 13px; color: #94a3b8; }
+    .link a { color: #22c55e; text-decoration: none; }
+    .error { color: #ef4444; font-size: 13px; text-align: center; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Connexion</h1>
+    <div id="error" class="error"></div>
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Mot de passe">
+    <button onclick="login()">Se connecter</button>
+    <div class="link">Pas de compte ? <a href="/register.html">Devenir vendeur</a></div>
+  </div>
+  <script>
+    async function login() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const res = await fetch('/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById('error').textContent = data.error || 'Erreur'; return; }
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      location.href = '/dashboard.html';
+    }
+  </script>
+</body>
+</html>
