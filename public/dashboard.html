@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tableau de bord — Global Market</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f1f5f9; padding: 16px; }
+    .container { max-width: 600px; margin: auto; }
+    h1 { color: #22c55e; font-size: 22px; margin-bottom: 16px; }
+    .card { background: #1e293b; padding: 16px; border-radius: 12px; margin-bottom: 16px; border: 1px solid #334155; }
+    input, select, textarea { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 14px; }
+    button { padding: 12px; background: #22c55e; color: #0f172a; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; width: 100%; margin-bottom: 8px; }
+    .status { padding: 8px; border-radius: 8px; text-align: center; font-weight: 700; margin-bottom: 12px; }
+    .status.pending { background: #f59e0b; color: #0f172a; }
+    .status.active { background: #22c55e; color: #0f172a; }
+    .status.inactive { background: #ef4444; color: white; }
+    .product-item { background: #0f172a; padding: 10px; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="/" style="color:#94a3b8; text-decoration:none; font-size:13px;">← Accueil</a>
+    <h1>Mon espace vendeur</h1>
+    <div id="status" class="status pending">Chargement...</div>
+
+    <div class="card">
+      <h3>Abonnement</h3>
+      <p style="color:#94a3b8; font-size:13px; margin-bottom:10px;">Activez votre abonnement pour publier des produits.</p>
+      <select id="plan">
+        <option value="1w">1 semaine — 1 500 FCFA (5 produits)</option>
+        <option value="2w">2 semaines — 2 000 FCFA (10 produits)</option>
+        <option value="3w">3 semaines — 2 300 FCFA (15 produits)</option>
+        <option value="1m">1 mois — 2 500 FCFA (30 produits)</option>
+      </select>
+      <input type="file" id="screenshot" accept="image/*">
+      <button onclick="submitSub()">Envoyer ma capture d'écran</button>
+      <a href="https://wa.me/22770246724" target="_blank" style="display:block; text-align:center; color:#25D366; font-size:13px;">📱 Ou envoyer sur WhatsApp</a>
+    </div>
+
+    <div class="card">
+      <h3>Publier un produit</h3>
+      <input type="text" id="title" placeholder="Titre du produit">
+      <input type="number" id="price" placeholder="Prix en FCFA">
+      <select id="category">
+        <option>Mode</option><option>Électronique</option><option>Maison</option>
+        <option>Beauté</option><option>Alimentation</option><option>Services</option>
+        <option>Véhicules</option><option>Autres</option>
+      </select>
+      <textarea id="description" placeholder="Description"></textarea>
+      <input type="file" id="image" accept="image/*">
+      <button onclick="publishProduct()">Publier</button>
+    </div>
+
+    <div class="card">
+      <h3>Mes produits</h3>
+      <div id="mine">Chargement...</div>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) location.href = '/login.html';
+
+    async function loadMe() {
+      const res = await fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + token } });
+      const data = await res.json();
+      const v = data.vendor;
+      const el = document.getElementById('status');
+      if (v && v.status === 'active' && v.plan_expires_at && new Date(v.plan_expires_at) > new Date()) {
+        el.className = 'status active';
+        el.textContent = '✅ Abonnement actif jusqu\'au ' + new Date(v.plan_expires_at).toLocaleDateString('fr-FR');
+      } else if (v && v.status === 'pending') {
+        el.className = 'status pending';
+        el.textContent = '⏳ En attente de validation de votre abonnement';
+      } else {
+        el.className = 'status inactive';
+        el.textContent = '❌ Abonnement inactif ou expiré';
+      }
+    }
+
+    async function submitSub() {
+      const plan = document.getElementById('plan').value;
+      const file = document.getElementById('screenshot').files[0];
+      if (!file) return alert('Ajoutez votre capture d\'écran');
+      const fd = new FormData();
+      fd.append('plan', plan);
+      fd.append('screenshot', file);
+      const res = await fetch('/api/subscriptions/submit', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+    }
+
+    async function publishProduct() {
+      const fd = new FormData();
+      fd.append('title', document.getElementById('title').value);
+      fd.append('price', document.getElementById('price').value);
+      fd.append('category', document.getElementById('category').value);
+      fd.append('description', document.getElementById('description').value);
+      const img = document.getElementById('image').files[0];
+      if (img) fd.append('image', img);
+      const res = await fetch('/api/products', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error);
+      alert('Produit publié !');
+      loadMine();
+    }
+
+    async function loadMine() {
+      const res = await fetch('/api/products/mine/list', { headers: { Authorization: 'Bearer ' + token } });
+      const list = await res.json();
+      const el = document.getElementById('mine');
+      if (!list.length) { el.textContent = 'Aucun produit'; return; }
+      el.innerHTML = list.map(p => `
+        <div class="product-item">
+          <div>
+            <strong>${p.title}</strong><br>
+            <span style="color:#22c55e; font-size:12px;">${p.price} FCFA</span>
+          </div>
+          <button onclick="delProduct(${p.id})" style="width:auto; padding:6px 10px; background:#ef4444;">🗑</button>
+        </div>
+      `).join('');
+    }
+
+    async function delProduct(id) {
+      if (!confirm('Supprimer ce produit ?')) return;
+      await fetch('/api/products/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+      loadMine();
+    }
+
+    loadMe();
+    loadMine();
+  </script>
+</body>
+</html>
