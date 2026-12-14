@@ -16,7 +16,6 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024 } });
 
-// Liste des produits (public)
 router.get('/', (req, res) => {
   const { category, q } = req.query;
   let sql = `SELECT p.*, v.shop_name FROM products p
@@ -29,7 +28,6 @@ router.get('/', (req, res) => {
   res.json(db.prepare(sql).all(...params));
 });
 
-// Détail d'un produit
 router.get('/:id', (req, res) => {
   const p = db.prepare(`SELECT p.*, v.shop_name, v.description as shop_desc, v.user_id as seller_user_id
                         FROM products p JOIN vendors v ON p.vendor_id = v.id
@@ -38,7 +36,6 @@ router.get('/:id', (req, res) => {
   res.json(p);
 });
 
-// Publier un produit (vendeur avec abonnement actif)
 router.post('/', auth, upload.single('image'), (req, res) => {
   const vendor = db.prepare('SELECT * FROM vendors WHERE user_id = ?').get(req.user.id);
   if (!vendor) return res.status(403).json({ error: 'Pas de compte vendeur' });
@@ -55,7 +52,6 @@ router.post('/', auth, upload.single('image'), (req, res) => {
   res.json({ id: result.lastInsertRowid, message: 'Produit publié' });
 });
 
-// Mes produits
 router.get('/mine/list', auth, (req, res) => {
   const vendor = db.prepare('SELECT * FROM vendors WHERE user_id = ?').get(req.user.id);
   if (!vendor) return res.json([]);
@@ -63,7 +59,6 @@ router.get('/mine/list', auth, (req, res) => {
   res.json(products);
 });
 
-// Supprimer mon produit
 router.delete('/:id', auth, (req, res) => {
   const vendor = db.prepare('SELECT * FROM vendors WHERE user_id = ?').get(req.user.id);
   if (!vendor) return res.status(403).json({ error: 'Accès refusé' });
