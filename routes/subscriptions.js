@@ -25,7 +25,6 @@ const PLANS = {
 
 router.get('/plans', (req, res) => res.json(PLANS));
 
-// Envoyer une demande d'abonnement (avec capture)
 router.post('/submit', auth, upload.single('screenshot'), (req, res) => {
   const { plan } = req.body;
   if (!PLANS[plan]) return res.status(400).json({ error: 'Plan invalide' });
@@ -39,7 +38,6 @@ router.post('/submit', auth, upload.single('screenshot'), (req, res) => {
   res.json({ id: result.lastInsertRowid, message: 'Demande envoyée. En attente de validation.' });
 });
 
-// Mes abonnements
 router.get('/mine', auth, (req, res) => {
   const vendor = db.prepare('SELECT * FROM vendors WHERE user_id = ?').get(req.user.id);
   if (!vendor) return res.json([]);
