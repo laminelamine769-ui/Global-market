@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Devenir vendeur — Global Market</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f1f5f9; padding: 16px; }
+    .box { max-width: 420px; margin: 20px auto; background: #1e293b; padding: 24px; border-radius: 16px; border: 1px solid #334155; }
+    h1 { color: #22c55e; font-size: 22px; margin-bottom: 6px; }
+    p.sub { color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+    input { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 15px; }
+    button { width: 100%; padding: 12px; background: #22c55e; color: #0f172a; border: none; border-radius: 8px; font-weight: 700; font-size: 15px; cursor: pointer; }
+    .error { color: #ef4444; font-size: 13px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Devenir vendeur</h1>
+    <p class="sub">Créez votre compte gratuitement, puis activez un abonnement pour publier.</p>
+    <div id="error" class="error"></div>
+    <input type="text" id="name" placeholder="Nom complet">
+    <input type="text" id="shop_name" placeholder="Nom de la boutique">
+    <input type="email" id="email" placeholder="Email">
+    <input type="tel" id="phone" placeholder="Téléphone (+227...)">
+    <input type="password" id="password" placeholder="Mot de passe">
+    <button onclick="register()">Créer mon compte</button>
+  </div>
+  <script>
+    async function register() {
+      const data = {
+        name: document.getElementById('name').value,
+        shop_name: document.getElementById('shop_name').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        password: document.getElementById('password').value
+      };
+      const res = await fetch('/api/auth/register', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const out = await res.json();
+      if (!res.ok) { document.getElementById('error').textContent = out.error || 'Erreur'; return; }
+      localStorage.setItem('token', out.token);
+      localStorage.setItem('user', JSON.stringify(out.user));
+      location.href = '/dashboard.html';
+    }
+  </script>
+</body>
+</html>
